@@ -35,6 +35,32 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;ma
 .lights i:nth-child(4n+3){background:#3fb27f;color:#3fb27f;animation-delay:1.2s}
 .lights i:nth-child(4n){background:#6ec6ff;color:#6ec6ff;animation-delay:1.8s}
 @keyframes twinkle{0%,100%{opacity:1;box-shadow:0 0 10px currentColor}50%{opacity:.45;box-shadow:none}}
+#gifts{display:grid;gap:22px}
+.gift{position:relative}
+.wrap{
+  all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;position:relative;
+  height:200px;border-radius:14px;overflow:hidden;
+  background:var(--paper);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);
+  transition:transform .25s ease;
+}
+.wrap:hover{transform:translateY(-3px) rotate(-.4deg)}
+.wrap:active{transform:scale(.98)}
+.wrap:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.paper-red{--paper:repeating-linear-gradient(45deg,#c8323c 0 18px,#b52833 18px 36px),#c8323c;--rib:var(--gold)}
+.paper-green{--paper:radial-gradient(circle,#fdf8ef 2px,transparent 2.5px) 0 0/22px 22px,radial-gradient(circle,#fdf8ef 1.5px,transparent 2px) 11px 11px/22px 22px,#1f6b4e;--rib:#c8323c}
+.paper-gold{--paper:repeating-linear-gradient(-45deg,#e8b23f 0 14px,#f2c14e 14px 28px),#f2c14e;--rib:#9e1f2a}
+.rib-v,.rib-h{position:absolute;background:var(--rib);box-shadow:0 0 0 2px rgba(0,0,0,.12)}
+.rib-v{top:0;bottom:0;left:50%;width:26px;margin-left:-13px}
+.rib-h{left:0;right:0;top:50%;height:26px;margin-top:-13px}
+.bow{position:absolute;left:50%;top:50%;width:92px;height:60px;margin:-46px 0 0 -46px;color:var(--rib);filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.tag{
+  position:absolute;right:14px;bottom:14px;max-width:62%;padding:8px 12px 8px 22px;
+  background:var(--snow);color:#2a1a12;border-radius:4px 10px 10px 4px;
+  clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);
+  font-weight:800;font-size:16px;line-height:1.2;transform:rotate(-3deg);box-shadow:0 4px 10px rgba(0,0,0,.25);
+}
+.tag small{display:block;font-weight:600;font-size:13px;color:#7a5a46}
+.num{position:absolute;left:14px;top:12px;font:700 30px/1 "Mountains of Christmas",Georgia,serif;color:var(--snow);text-shadow:0 2px 4px rgba(0,0,0,.4)}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -53,6 +79,38 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
   </footer>
 </main>
 <script>
+// ===== Edit me =====
+const TO="Meg", FROM="";   // put your name in FROM
+const GIFTS=[
+  { id:"barrys", paper:"red", nickname:"The Damage",
+    title:"Barry's First Timer 3 Pack",
+    detail:"Three classes in the Red Room, plus a free Fuel Bar shake on your 3rd. The classes are valid for 21 days, so plan your suffering.",
+    venue:"Barry's Arlington", address:"2825 Wilson Blvd, Arlington, VA",
+    venueUrl:"https://www.barrys.com/studio/arlington", passUrl:"" },
+  { id:"back", paper:"green", nickname:"Upper-Body Rehab",
+    title:"A back massage",
+    detail:"For everything Barry's did to your shoulders. Book their Full-Body Therapeutic Massage and tell them to go to town on your back.",
+    venue:"Healthy Land Massage", address:"10324 B Baltimore National Pike, Ellicott City, MD",
+    venueUrl:"https://healthyland-massage.com/", passUrl:"" },
+  { id:"feet", paper:"gold", nickname:"Lower-Body Restoration",
+    title:"A foot massage",
+    detail:"Reflexology for the feet that survived all those treadmill sprints.",
+    venue:"Happy Feet", address:"Catonsville or Ellicott City, MD",
+    venueUrl:"https://mdhappyfeet.com/", passUrl:"" },
+];
+// ===================
+{
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const bow=`<svg class="bow" viewBox="0 0 92 60" aria-hidden="true"><path fill="currentColor" d="M46 30C30 6 6 4 6 20s22 16 40 10zM46 30C62 6 86 4 86 20S64 36 46 30z"/><path fill="currentColor" d="M42 32 30 58h10l6-14 6 14h10L50 32z" opacity=".9"/><circle cx="46" cy="30" r="8" fill="currentColor" stroke="rgba(0,0,0,.2)" stroke-width="2"/></svg>`;
+  document.getElementById('gifts').innerHTML=GIFTS.map((g,i)=>`
+    <article class="gift" data-id="${esc(g.id)}">
+      <button class="wrap paper-${esc(g.paper)}" type="button" aria-expanded="false" aria-controls="v-${esc(g.id)}">
+        <span class="rib-v"></span><span class="rib-h"></span>${bow}
+        <span class="num" aria-hidden="true">${i+1}</span>
+        <span class="tag">${esc(g.nickname)}<small>Tap to unwrap</small></span>
+      </button>
+    </article>`).join('');
+}
 {
   // Falling snow
   const cv=document.getElementById('snow'),cx=cv.getContext('2d');
