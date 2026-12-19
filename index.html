@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas, Meg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --night:#0b1f1a;--night2:#122e26;--pine:#1d4a3b;
+  --red:#c8323c;--red2:#9e1f2a;--gold:#f2c14e;--snow:#fdf8ef;--ink:#fdf8ef;--muted:#c9d8cf;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--night)}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  font:16px/1.55 Nunito,system-ui,-apple-system,sans-serif;overflow-x:clip;
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%,#24594a 0%,transparent 60%),
+    linear-gradient(180deg,var(--night2) 0%,var(--night) 70%);
+  background-attachment:fixed;
+}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 18px 40px}
+header{text-align:center;padding:8px 0 20px}
+h1{font:700 clamp(40px,11vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;margin:0;color:var(--snow);text-shadow:0 2px 0 var(--red2),0 0 24px rgba(242,193,78,.35)}
+.sub{margin:10px 0 0;color:var(--gold);font-weight:800;font-size:15px}
+.lights{display:flex;justify-content:center;gap:14px;margin:0 auto 6px;height:22px}
+.lights i{width:10px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;display:block;animation:twinkle 2.4s infinite}
+.lights i:nth-child(4n+1){background:var(--red);color:var(--red)}
+.lights i:nth-child(4n+2){background:var(--gold);color:var(--gold);animation-delay:.6s}
+.lights i:nth-child(4n+3){background:#3fb27f;color:#3fb27f;animation-delay:1.2s}
+.lights i:nth-child(4n){background:#6ec6ff;color:#6ec6ff;animation-delay:1.8s}
+@keyframes twinkle{0%,100%{opacity:1;box-shadow:0 0 10px currentColor}50%{opacity:.45;box-shadow:none}}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>Merry Christmas, Meg</h1>
+    <p class="sub">2027 Athletic Destruction &amp; Recovery Pass</p>
+  </header>
+  <section id="gifts" aria-label="Your presents"></section>
+  <footer>
+    <p>Open in Safari for one-tap Apple Wallet downloads.</p>
+  </footer>
+</main>
+<script>
+{
+  // Falling snow
+  const cv=document.getElementById('snow'),cx=cv.getContext('2d');
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  let W=0,H=0,flakes=[];
+  const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+  const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+.6,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2}))};
+  const draw=()=>{
+    cx.clearRect(0,0,W,H);cx.fillStyle='rgba(253,248,239,.85)';cx.beginPath();
+    for(const f of flakes){cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,0,Math.PI*2)}
+    cx.fill();
+  };
+  const tick=()=>{
+    for(const f of flakes){f.y+=f.s*(f.r*.6+.4);f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}}
+    draw();if(!still.matches)requestAnimationFrame(tick);
+  };
+  addEventListener('resize',()=>{size();make();draw()});
+  still.addEventListener?.('change',()=>{if(!still.matches)tick()});
+  size();make();draw();if(!still.matches)requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
