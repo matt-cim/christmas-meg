@@ -1,11 +1,14 @@
 # Merry Christmas, Meg 🎄
 
-A one-page Christmas gift reveal: three wrapped presents that unwrap into vouchers for
-the **2027 Athletic Destruction & Recovery Pass**.
+A one-page Christmas gift reveal: three wrapped presents that unwrap into gift vouchers
+from Santa.
 
-1. **The Damage**: Barry's Arlington, First Timer 3 Pack
-2. **Upper-Body Rehab**: back massage at Healthy Land Massage
-3. **Lower-Body Restoration**: foot reflexology at Happy Feet
+1. Barry's Arlington: First Timer 3 Pack
+2. Neck and back massage at Healthy Land Massage
+3. Foot reflexology at Happy Feet
+
+**Live site:** https://matt-cim.github.io/christmas-meg/ (served by GitHub Pages from `main`, root folder).
+Every push to `main` redeploys it within a minute or so.
 
 Everything is in `index.html`. It's plain HTML, CSS and JS, with no build step.
 
@@ -16,12 +19,13 @@ All the content sits at the top of the `<script>` near the end of `index.html`:
 - `TO` / `FROM`: names on the card.
 - `GIFTS`: one object for each present (nickname, title, details, venue, address, links).
 
-### Adding an Apple Wallet pass
+## Apple Wallet passes
 
-Each gift has a `passUrl`. While it's empty, no Wallet button appears. Set it to a
-hosted, **signed** `.pkpass` URL and an "Add to Apple Wallet" button shows up on that
-voucher. Signing a pass needs an Apple Developer account, or a pass-builder service.
+The three passes are in `passes/` (`barrys.pkpass`, `back.pkpass`, `feet.pkpass`). Each
+gift's `passUrl` points at its file on the Pages site, which makes an "Add to Apple Wallet"
+button show up on that voucher. If a `passUrl` is empty, the button is hidden.
 
-## Viewing
-
-Open `index.html` in any browser. The live version is published as a Claude artifact.
+They were made with the free [WalletWallet](https://walletwallet.alen.ro) tool, which signs
+passes with its own certificate, so you don't need an Apple Developer account. To change a
+pass, make a new one there and replace the file. The full URLs keep the button working when
+the page is also viewed as a Claude artifact.
