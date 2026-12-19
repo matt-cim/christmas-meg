@@ -61,6 +61,36 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;ma
 }
 .tag small{display:block;font-weight:600;font-size:13px;color:#7a5a46}
 .num{position:absolute;left:14px;top:12px;font:700 30px/1 "Mountains of Christmas",Georgia,serif;color:var(--snow);text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.gift.opening .rib-h{transform:translateX(110%);transition:transform .35s ease-in}
+.gift.opening .rib-v{transform:translateY(-110%);transition:transform .35s ease-in}
+.gift.opening .bow{transform:translateY(-160px) rotate(-25deg);opacity:0;transition:all .45s ease-in}
+.gift.opening .tag{opacity:0;transition:opacity .2s}
+.gift.opening .wrap{animation:tear .7s .25s ease-in forwards}
+@keyframes tear{to{transform:perspective(600px) rotateX(70deg) translateY(-40px);opacity:0}}
+.voucher{
+  position:relative;background:var(--snow);color:#2a1a12;border-radius:14px;padding:24px 20px 20px;
+  box-shadow:0 14px 30px rgba(0,0,0,.45);border:2px dashed var(--red);outline:6px solid var(--snow);outline-offset:-1px;
+  animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.voucher .nick{margin:0;color:var(--red2);font-weight:800;font-size:15px}
+.voucher h2{margin:2px 0 8px;font:700 clamp(30px,8vw,38px)/1.05 "Mountains of Christmas",Georgia,serif;color:#1a3d31}
+.voucher h2:focus{outline:none}
+.voucher p{margin:0 0 12px}
+.where{font-size:15px;color:#5b4536}
+.where b{color:#2a1a12}
+.note{background:#fbe9e9;border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wallet{background:#000;color:#fff;flex:1 1 220px}
+.visit{background:transparent;color:#1a3d31;border:2px solid #1a3d31}
+.visit:hover{background:#1a3d31;color:var(--snow)}
+.progress{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 0;font-weight:800;color:var(--muted)}
+.orn{width:30px;height:36px;color:#3b5a4f;transition:color .4s,filter .4s,transform .4s}
+.orn.lit{color:var(--red);filter:drop-shadow(0 0 8px rgba(242,193,78,.7));transform:scale(1.12)}
+.orn.lit:nth-child(2){color:var(--gold)}
+.orn.lit:nth-child(3){color:#3fb27f}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -72,6 +102,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h1>Merry Christmas, Meg</h1>
     <p class="sub">2027 Athletic Destruction &amp; Recovery Pass</p>
+    <div class="progress"><span id="orns" aria-hidden="true"></span><span id="count" aria-live="polite">0 of 3 unwrapped</span></div>
   </header>
   <section id="gifts" aria-label="Your presents"></section>
   <footer>
@@ -101,6 +132,7 @@ const GIFTS=[
 // ===================
 {
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const walletIcon=`<svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><rect width="20" height="16" rx="3" fill="#fff"/><rect x="0" y="3" width="20" height="3" fill="#3fb27f"/><rect x="0" y="6" width="20" height="3" fill="#f2c14e"/><rect x="0" y="9" width="20" height="3" fill="#c8323c"/></svg>`;
   const bow=`<svg class="bow" viewBox="0 0 92 60" aria-hidden="true"><path fill="currentColor" d="M46 30C30 6 6 4 6 20s22 16 40 10zM46 30C62 6 86 4 86 20S64 36 46 30z"/><path fill="currentColor" d="M42 32 30 58h10l6-14 6 14h10L50 32z" opacity=".9"/><circle cx="46" cy="30" r="8" fill="currentColor" stroke="rgba(0,0,0,.2)" stroke-width="2"/></svg>`;
   document.getElementById('gifts').innerHTML=GIFTS.map((g,i)=>`
     <article class="gift" data-id="${esc(g.id)}">
@@ -109,7 +141,43 @@ const GIFTS=[
         <span class="num" aria-hidden="true">${i+1}</span>
         <span class="tag">${esc(g.nickname)}<small>Tap to unwrap</small></span>
       </button>
+      <div class="voucher" id="v-${esc(g.id)}" hidden>
+        <p class="nick">Gift ${i+1} of ${GIFTS.length} · ${esc(g.nickname)}</p>
+        <h2 tabindex="-1">${esc(g.title)}</h2>
+        <p>${esc(g.detail)}</p>
+        <p class="where"><b>${esc(g.venue)}</b><br>${esc(g.address)}</p>
+        <p class="note">Text me when you're ready to book and I'll cover it.</p>
+        <div class="acts">
+          ${g.passUrl?`<a class="btn wallet" href="${esc(g.passUrl)}" target="_blank" rel="noopener noreferrer">${walletIcon} Add to Apple Wallet</a>`:''}
+          <a class="btn visit" href="${esc(g.venueUrl)}" target="_blank" rel="noopener noreferrer">Visit ${esc(g.venue)}</a>
+        </div>
+      </div>
     </article>`).join('');
+
+  const orn=`<svg class="orn" viewBox="0 0 30 36"><rect x="11" y="1" width="8" height="6" rx="1.5" fill="#c9a44a"/><circle cx="15" cy="21" r="13" fill="currentColor"/><path d="M5 18c6 3 14 3 20 0" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/><circle cx="10" cy="16" r="3" fill="rgba(255,255,255,.35)"/></svg>`;
+  const orns=document.getElementById('orns'),count=document.getElementById('count');
+  orns.innerHTML=GIFTS.map(()=>orn).join('');
+  document.querySelector('h1').textContent=`Merry Christmas, ${TO}`;
+
+  const opened=new Set();
+  const render=()=>{
+    [...orns.children].forEach((o,i)=>o.classList.toggle('lit',i<opened.size));
+    count.textContent=`${opened.size} of ${GIFTS.length} unwrapped`;
+  };
+  const show=(art,animate)=>{
+    const btn=art.querySelector('.wrap'),v=art.querySelector('.voucher');
+    btn.setAttribute('aria-expanded','true');
+    const done=()=>{btn.hidden=true;v.hidden=false;art.classList.remove('opening');if(animate)v.querySelector('h2').focus({preventScroll:true})};
+    if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){art.classList.add('opening');setTimeout(done,900)}else done();
+  };
+  const open=id=>{
+    if(opened.has(id))return;
+    opened.add(id);show(document.querySelector(`.gift[data-id="${id}"]`),true);render();
+  };
+  document.getElementById('gifts').addEventListener('click',e=>{
+    const b=e.target.closest('.wrap');if(b)open(b.closest('.gift').dataset.id);
+  });
+  render();
 }
 {
   // Falling snow
