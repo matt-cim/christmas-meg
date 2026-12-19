@@ -14,6 +14,7 @@
   --red:#c8323c;--red2:#9e1f2a;--gold:#f2c14e;--snow:#fdf8ef;--ink:#fdf8ef;--muted:#c9d8cf;
 }
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{background:var(--night)}
 body{
   margin:0;min-height:100vh;color:var(--ink);
@@ -91,6 +92,13 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;ma
 .orn.lit{color:var(--red);filter:drop-shadow(0 0 8px rgba(242,193,78,.7));transform:scale(1.12)}
 .orn.lit:nth-child(2){color:var(--gold)}
 .orn.lit:nth-child(3){color:#3fb27f}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.done{margin-top:26px;text-align:center;padding:26px 20px;border-radius:16px;background:linear-gradient(160deg,#9e1f2a,#c8323c);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 0 2px rgba(242,193,78,.6);animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
+.done h2{margin:0 0 8px;font:700 clamp(32px,9vw,42px)/1.05 "Mountains of Christmas",Georgia,serif;color:var(--snow)}
+.done p{margin:0 auto 8px;max-width:36ch}
+.done .sig{font:700 26px/1.2 "Mountains of Christmas",Georgia,serif;color:var(--gold);margin-top:12px}
+.reset{all:unset;cursor:pointer;color:var(--muted);text-decoration:underline;font-size:14px;padding:12px;min-height:20px}
+.reset:focus-visible{outline:2px solid var(--gold);border-radius:4px}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -105,10 +113,18 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:24px 0 8px}
     <div class="progress"><span id="orns" aria-hidden="true"></span><span id="count" aria-live="polite">0 of 3 unwrapped</span></div>
   </header>
   <section id="gifts" aria-label="Your presents"></section>
+  <section class="done" id="done" hidden>
+    <h2>Your 2027 pass is complete</h2>
+    <p>Three weeks of destruction, then a full recovery from the shoulders down to the toes.</p>
+    <p>Merry Christmas. Now go get wrecked (and then pampered).</p>
+    <p class="sig" id="sig"></p>
+  </section>
   <footer>
     <p>Open in Safari for one-tap Apple Wallet downloads.</p>
+    <button class="reset" id="reset" type="button" hidden>Wrap them back up</button>
   </footer>
 </main>
+<canvas id="confetti" aria-hidden="true"></canvas>
 <script>
 // ===== Edit me =====
 const TO="Meg", FROM="";   // put your name in FROM
@@ -159,25 +175,81 @@ const GIFTS=[
   orns.innerHTML=GIFTS.map(()=>orn).join('');
   document.querySelector('h1').textContent=`Merry Christmas, ${TO}`;
 
-  const opened=new Set();
-  const render=()=>{
+  const doneCard=document.getElementById('done'),resetBtn=document.getElementById('reset');
+  document.getElementById('sig').textContent=FROM?`With love, ${FROM}`:'';
+  const KEY='xmas-pass-opened';
+  const opened=new Set(),timers=[];
+  const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}};
+  const render=celebrate=>{
     [...orns.children].forEach((o,i)=>o.classList.toggle('lit',i<opened.size));
     count.textContent=`${opened.size} of ${GIFTS.length} unwrapped`;
+    const all=opened.size===GIFTS.length;
+    resetBtn.hidden=!opened.size;
+    if(all&&doneCard.hidden){
+      doneCard.hidden=false;
+      if(celebrate){confetti();timers.push(setTimeout(()=>doneCard.scrollIntoView({behavior:calm()?'auto':'smooth',block:'center'}),700))}
+    }
+    if(!all)doneCard.hidden=true;
   };
   const show=(art,animate)=>{
     const btn=art.querySelector('.wrap'),v=art.querySelector('.voucher');
     btn.setAttribute('aria-expanded','true');
     const done=()=>{btn.hidden=true;v.hidden=false;art.classList.remove('opening');if(animate)v.querySelector('h2').focus({preventScroll:true})};
-    if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){art.classList.add('opening');setTimeout(done,900)}else done();
+    if(animate&&!calm()){art.classList.add('opening');timers.push(setTimeout(done,900))}else done();
   };
   const open=id=>{
     if(opened.has(id))return;
-    opened.add(id);show(document.querySelector(`.gift[data-id="${id}"]`),true);render();
+    opened.add(id);show(document.querySelector(`.gift[data-id="${id}"]`),true);
+    save();render(true);
   };
   document.getElementById('gifts').addEventListener('click',e=>{
     const b=e.target.closest('.wrap');if(b)open(b.closest('.gift').dataset.id);
   });
-  render();
+  resetBtn.addEventListener('click',()=>{
+    timers.splice(0).forEach(clearTimeout);opened.clear();
+    document.querySelectorAll('.gift').forEach(a=>{
+      a.classList.remove('opening');
+      const b=a.querySelector('.wrap');b.hidden=false;b.setAttribute('aria-expanded','false');
+      a.querySelector('.voucher').hidden=true;
+    });
+    save();render(false);scrollTo({top:0,behavior:calm()?'auto':'smooth'});
+  });
+
+  // Confetti: red, green, gold, white, plus a few snowflakes
+  const cc=document.getElementById('confetti'),c2=cc.getContext('2d');
+  let bits=[],running=false;
+  function confetti(){
+    if(calm())return;
+    const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+    cc.width=W*d;cc.height=H*d;c2.setTransform(d,0,0,d,0,0);
+    const cols=['#c8323c','#3fb27f','#f2c14e','#fdf8ef','#1f6b4e'];
+    for(let i=0;i<160;i++)bits.push({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,
+      r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,s:Math.random()*6+5,c:cols[i%cols.length],flake:i%9===0});
+    if(!running){running=true;requestAnimationFrame(step)}
+    function step(){
+      c2.clearRect(0,0,W,H);
+      for(const b of bits){
+        b.vy+=.32;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;
+        c2.save();c2.translate(b.x,b.y);c2.rotate(b.r);c2.fillStyle=c2.strokeStyle=b.c;
+        if(b.flake){c2.lineWidth=2;c2.beginPath();for(let k=0;k<3;k++){c2.rotate(Math.PI/3);c2.moveTo(-b.s,0);c2.lineTo(b.s,0)}c2.stroke()}
+        else c2.fillRect(-b.s/2,-b.s/4,b.s,b.s/2*Math.abs(Math.cos(b.r*2))+1);
+        c2.restore();
+      }
+      bits=bits.filter(b=>b.y<H+30);
+      if(bits.length)requestAnimationFrame(step);else{running=false;c2.clearRect(0,0,W,H)}
+    }
+  }
+
+  // Restore: Claude's hot reload first, then this browser's saved copy
+  const start=data=>{
+    let ids=data?.opened;
+    if(!Array.isArray(ids)){try{ids=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){ids=[]}}
+    for(const id of ids){const a=document.querySelector(`.gift[data-id="${CSS.escape(String(id))}"]`);if(a&&!opened.has(a.dataset.id)){opened.add(a.dataset.id);show(a,false)}}
+    render(false);
+  };
+  window.claude?.hot?.snapshot?.(()=>({opened:[...opened]}));
+  window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 {
   // Falling snow
