@@ -169,7 +169,7 @@ const GIFTS=[
         <p class="where"><b>${esc(g.venue)}</b><br>${esc(g.address)}</p>
         <p class="note">Text me when you're ready to book and I'll cover it.</p>
         <div class="acts">
-          ${g.passUrl?`<a class="btn wallet" href="${esc(g.passUrl)}" target="_blank" rel="noopener noreferrer">${walletIcon} Add to Apple Wallet</a>`:''}
+          ${g.passUrl?`<a class="btn wallet" href="${esc(g.passUrl)}">${walletIcon} Add to Apple Wallet</a>`:''}
           <a class="btn visit" href="${esc(g.venueUrl)}" target="_blank" rel="noopener noreferrer">Visit ${esc(g.venue)}</a>
         </div>
         <button class="rewrap" type="button">Tap the card to wrap it back up</button>
@@ -278,21 +278,29 @@ const GIFTS=[
     for(const s of sparks){cx.globalAlpha=Math.max(s.life,0);cx.fillStyle=s.c;star(s.x,s.y,s.r*(.6+s.life*.6))}
     cx.globalAlpha=1;
   };
-  const tick=()=>{
+  // Movement is scaled by elapsed time (k = 1 at 60fps), so the snow falls at the same
+  // speed on 60Hz and 120Hz screens and doesn't race when frames bunch up during a reload.
+  let last=0;
+  const tick=t=>{
+    const k=last?Math.min((t-last)/16.67,3):1;last=t;
+    const damp=Math.pow(.94,k);
     for(const f of flakes){
       if(ptr){const dx=f.x-ptr.x,dy=f.y-ptr.y,d2=dx*dx+dy*dy;
-        if(d2<14400&&d2>1){const d=Math.sqrt(d2),k=(1-d/120)*.9;f.vx+=dx/d*k+ptr.vx*.04*k;f.vy+=dy/d*k+ptr.vy*.04*k}}
-      f.vx*=.94;f.vy*=.94;
-      f.y+=f.s*(f.r*.6+.4)+f.vy;f.w+=.01;f.x+=Math.sin(f.w)*.4+f.vx;
+        if(d2<14400&&d2>1){const d=Math.sqrt(d2),p=(1-d/120)*.9*k;f.vx+=dx/d*p+ptr.vx*.04*p;f.vy+=dy/d*p+ptr.vy*.04*p}}
+      f.vx*=damp;f.vy*=damp;
+      f.y+=(f.s*(f.r*.6+.4)+f.vy)*k;f.w+=.01*k;f.x+=(Math.sin(f.w)*.4+f.vx)*k;
       if(f.y>H+4){f.y=-4;f.x=Math.random()*W;f.vx=f.vy=0}
       if(f.x<-10)f.x=W+8;else if(f.x>W+10)f.x=-8;if(f.y<-20)f.y=H;
     }
-    for(const s of sparks){s.x+=s.vx;s.y+=s.vy;s.vy+=.04;s.life-=.022}
+    for(const s of sparks){s.x+=s.vx*k;s.y+=s.vy*k;s.vy+=.04*k;s.life-=.022*k}
     sparks=sparks.filter(s=>s.life>0);
-    if(ptr){ptr.vx*=.8;ptr.vy*=.8}
-    draw();if(!still.matches)requestAnimationFrame(tick);else running=false;
+    if(ptr){const pd=Math.pow(.8,k);ptr.vx*=pd;ptr.vy*=pd}
+    draw();
+    if(!still.matches&&!document.hidden)requestAnimationFrame(tick);else{running=false;last=0}
   };
-  const go=()=>{if(!running&&!still.matches){running=true;requestAnimationFrame(tick)}};
+  const go=()=>{if(!running&&!still.matches&&!document.hidden){running=true;last=0;requestAnimationFrame(tick)}};
+  document.addEventListener('visibilitychange',go);
+  addEventListener('pageshow',go);
   const move=(x,y)=>{
     if(still.matches)return;
     const vx=ptr?x-ptr.x:0,vy=ptr?y-ptr.y:0;ptr={x,y,vx,vy};
