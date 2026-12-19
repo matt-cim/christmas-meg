@@ -154,10 +154,10 @@ const GIFTS=[
   const bow=`<svg class="bow" viewBox="0 0 92 60" aria-hidden="true"><path fill="currentColor" d="M46 30C30 6 6 4 6 20s22 16 40 10zM46 30C62 6 86 4 86 20S64 36 46 30z"/><path fill="currentColor" d="M42 32 30 58h10l6-14 6 14h10L50 32z" opacity=".9"/><circle cx="46" cy="30" r="8" fill="currentColor" stroke="rgba(0,0,0,.2)" stroke-width="2"/></svg>`;
   document.getElementById('gifts').innerHTML=GIFTS.map((g,i)=>`
     <article class="gift" data-id="${esc(g.id)}">
-      <button class="wrap paper-${esc(g.paper)}" type="button" aria-expanded="false" aria-controls="v-${esc(g.id)}">
+      <button class="wrap paper-${esc(g.paper)}" type="button" aria-expanded="false" aria-controls="v-${esc(g.id)}" aria-label="Present ${i+1}: tap to unwrap">
         <span class="rib-v"></span><span class="rib-h"></span>${bow}
         <span class="num" aria-hidden="true">${i+1}</span>
-        <span class="tag">${esc(g.nickname)}<small>Tap to unwrap</small></span>
+        <span class="tag">Tap to unwrap</span>
       </button>
       <div class="voucher" id="v-${esc(g.id)}" hidden>
         <p class="nick">Gift ${i+1} of ${GIFTS.length} · ${esc(g.nickname)}</p>
