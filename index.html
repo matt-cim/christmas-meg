@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Merry Christmas, Meg</title>
-<meta name="claude:search" content="A festive Christmas gift reveal page with three wrapped presents that unwrap into vouchers for a fitness class pack, a back massage and a foot massage. Tap each present to unwrap it; ornaments track progress and confetti celebrates the last one. Dark evergreen night theme with falling snow, like a digital gift card or advent reveal.">
+<meta name="claude:search" content="A festive Christmas gift reveal page with three wrapped presents that unwrap into vouchers for a fitness class pack, a back massage and a foot massage. Tap each present to unwrap it; ornaments track progress and confetti celebrates the last one; moving the cursor swirls the snow and leaves sparkles. Dark evergreen night theme with falling snow, like a digital gift card or advent reveal.">
 <meta name="theme-color" content="#0b1f1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -254,24 +254,50 @@ const GIFTS=[
   window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 {
-  // Falling snow
+  // Falling snow that swirls away from the cursor (or finger), leaving a trail of sparkles
   const cv=document.getElementById('snow'),cx=cv.getContext('2d');
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  let W=0,H=0,flakes=[];
+  let W=0,H=0,flakes=[],sparks=[],ptr=null,running=false;
   const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
-  const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+.6,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2}))};
+  const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+.6,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2,vx:0,vy:0}))};
+  const cols=['#f2c14e','#fdf8ef','#c8323c','#3fb27f'];
+  const star=(x,y,r)=>{cx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,l=k%2?r*.35:r;cx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l)}cx.closePath();cx.fill()};
   const draw=()=>{
     cx.clearRect(0,0,W,H);cx.fillStyle='rgba(253,248,239,.85)';cx.beginPath();
     for(const f of flakes){cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,0,Math.PI*2)}
     cx.fill();
+    for(const s of sparks){cx.globalAlpha=Math.max(s.life,0);cx.fillStyle=s.c;star(s.x,s.y,s.r*(.6+s.life*.6))}
+    cx.globalAlpha=1;
   };
   const tick=()=>{
-    for(const f of flakes){f.y+=f.s*(f.r*.6+.4);f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}}
-    draw();if(!still.matches)requestAnimationFrame(tick);
+    for(const f of flakes){
+      if(ptr){const dx=f.x-ptr.x,dy=f.y-ptr.y,d2=dx*dx+dy*dy;
+        if(d2<14400&&d2>1){const d=Math.sqrt(d2),k=(1-d/120)*.9;f.vx+=dx/d*k+ptr.vx*.04*k;f.vy+=dy/d*k+ptr.vy*.04*k}}
+      f.vx*=.94;f.vy*=.94;
+      f.y+=f.s*(f.r*.6+.4)+f.vy;f.w+=.01;f.x+=Math.sin(f.w)*.4+f.vx;
+      if(f.y>H+4){f.y=-4;f.x=Math.random()*W;f.vx=f.vy=0}
+      if(f.x<-10)f.x=W+8;else if(f.x>W+10)f.x=-8;if(f.y<-20)f.y=H;
+    }
+    for(const s of sparks){s.x+=s.vx;s.y+=s.vy;s.vy+=.04;s.life-=.022}
+    sparks=sparks.filter(s=>s.life>0);
+    if(ptr){ptr.vx*=.8;ptr.vy*=.8}
+    draw();if(!still.matches)requestAnimationFrame(tick);else running=false;
   };
+  const go=()=>{if(!running&&!still.matches){running=true;requestAnimationFrame(tick)}};
+  const move=(x,y)=>{
+    if(still.matches)return;
+    const vx=ptr?x-ptr.x:0,vy=ptr?y-ptr.y:0;ptr={x,y,vx,vy};
+    const n=Math.min(3,1+Math.hypot(vx,vy)/12|0);
+    for(let i=0;i<n&&sparks.length<160;i++)sparks.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2-.4,r:Math.random()*4+3,life:1,c:cols[Math.random()*cols.length|0]});
+  };
+  addEventListener('pointermove',e=>move(e.clientX,e.clientY),{passive:true});
+  addEventListener('touchmove',e=>{const t=e.touches[0];if(t)move(t.clientX,t.clientY)},{passive:true});
+  addEventListener('pointerleave',()=>{ptr=null});
+  document.addEventListener('mouseleave',()=>{ptr=null});
+  addEventListener('touchend',()=>{ptr=null},{passive:true});
   addEventListener('resize',()=>{size();make();draw()});
-  still.addEventListener?.('change',()=>{if(!still.matches)tick()});
-  size();make();draw();if(!still.matches)requestAnimationFrame(tick);
+  still.addEventListener?.('change',go);
+  size();make();draw();go();
 }
 </script>
 </body>
