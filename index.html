@@ -273,13 +273,38 @@ const GIFTS=[
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   let W=0,H=0,flakes=[],sparks=[],ptr=null,running=false;
   const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
-  const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+.6,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2,vx:0,vy:0}))};
+  // r is the flake's depth (0.6-3): it sets fall speed, and how big and bright it is.
+  // Nearer flakes (most with r > 1.4) are six-armed crystals; distant ones stay soft dots.
+  const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>{const r=Math.random()*2.4+.6;
+    return {x:Math.random()*W,y:Math.random()*H,r,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2,vx:0,vy:0,
+      crystal:r>1.4&&Math.random()<.85,v:Math.random()*3|0,a:Math.random()*Math.PI,spin:(Math.random()-.5)*.02}})};
+  // Three crystal designs, drawn once into small sprites and reused every frame.
+  const SP=64,sprites=[0,1,2].map(v=>{
+    const c=document.createElement('canvas');c.width=c.height=SP;const g=c.getContext('2d'),R=SP/2-3;
+    g.translate(SP/2,SP/2);g.strokeStyle='#fdf8ef';g.lineCap='round';g.lineWidth=v===1?3.2:2.6;
+    const B=[[[.42,.32],[.7,.24]],[[.55,.42]],[[.3,.22],[.55,.3],[.78,.18]]][v];
+    for(let i=0;i<6;i++){
+      g.save();g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-R);
+      for(const [at,len] of B){for(const s of[-1,1]){g.moveTo(0,-R*at);g.lineTo(s*R*len*.87,-R*at-R*len*.5)}}
+      g.stroke();g.restore();
+    }
+    if(v===1){g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;g.lineTo(Math.sin(a)*R*.22,-Math.cos(a)*R*.22)}g.closePath();g.stroke()}
+    if(v===2){g.fillStyle='#fdf8ef';g.beginPath();g.arc(0,0,R*.1,0,Math.PI*2);g.fill()}
+    return c;
+  });
   const cols=['#f2c14e','#fdf8ef','#c8323c','#3fb27f'];
   const star=(x,y,r)=>{cx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,l=k%2?r*.35:r;cx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l)}cx.closePath();cx.fill()};
   const draw=()=>{
-    cx.clearRect(0,0,W,H);cx.fillStyle='rgba(253,248,239,.85)';cx.beginPath();
-    for(const f of flakes){cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,0,Math.PI*2)}
+    cx.clearRect(0,0,W,H);cx.fillStyle='rgba(253,248,239,.75)';cx.beginPath();
+    for(const f of flakes)if(!f.crystal){cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,0,Math.PI*2)}
     cx.fill();
+    const d=devicePixelRatio||1;
+    for(const f of flakes)if(f.crystal){
+      const sz=f.r*3.6+2,c=Math.cos(f.a)*d,s=Math.sin(f.a)*d;cx.globalAlpha=.55+f.r*.15;
+      cx.setTransform(c,s,-s,c,f.x*d,f.y*d);cx.drawImage(sprites[f.v],-sz,-sz,sz*2,sz*2);
+    }
+    cx.setTransform(d,0,0,d,0,0);
+    cx.globalAlpha=1;
     for(const s of sparks){cx.globalAlpha=Math.max(s.life,0);cx.fillStyle=s.c;star(s.x,s.y,s.r*(.6+s.life*.6))}
     cx.globalAlpha=1;
   };
@@ -293,7 +318,7 @@ const GIFTS=[
       if(ptr){const dx=f.x-ptr.x,dy=f.y-ptr.y,d2=dx*dx+dy*dy;
         if(d2<14400&&d2>1){const d=Math.sqrt(d2),p=(1-d/120)*.9*k;f.vx+=dx/d*p+ptr.vx*.04*p;f.vy+=dy/d*p+ptr.vy*.04*p}}
       f.vx*=damp;f.vy*=damp;
-      f.y+=(f.s*(f.r*.6+.4)+f.vy)*k;f.w+=.01*k;f.x+=(Math.sin(f.w)*.4+f.vx)*k;
+      f.y+=(f.s*(f.r*.6+.4)+f.vy)*k;f.w+=.01*k;f.x+=(Math.sin(f.w)*.4+f.vx)*k;f.a+=(f.spin+f.vx*.01)*k;
       if(f.y>H+4){f.y=-4;f.x=Math.random()*W;f.vx=f.vy=0}
       if(f.x<-10)f.x=W+8;else if(f.x>W+10)f.x=-8;if(f.y<-20)f.y=H;
     }
