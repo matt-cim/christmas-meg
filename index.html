@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#0b1f1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;600;800&display=block" rel="stylesheet">
+<script>document.documentElement.classList.add("wait")</script>
 <style>
 :root{
   color-scheme:dark;
@@ -26,6 +27,8 @@ body{
     linear-gradient(180deg,var(--night2) 0%,var(--night) 70%);
   background-attachment:fixed;
 }
+html.wait main{opacity:0}
+main{transition:opacity .4s ease}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 18px 40px}
 header{text-align:center;padding:8px 0 20px}
@@ -263,6 +266,8 @@ const GIFTS=[
   window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 {
+  // Fade the page in once the fonts are ready (max 2s), so the script font never flashes
+  Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,2000))]).then(()=>document.documentElement.classList.remove("wait"));
   // Falling snow that swirls away from the cursor (or finger), leaving a trail of sparkles
   const cv=document.getElementById('snow'),cx=cv.getContext('2d');
   const still=matchMedia('(prefers-reduced-motion: reduce)');
