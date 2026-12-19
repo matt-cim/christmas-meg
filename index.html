@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Merry Christmas, Meg</title>
-<meta name="claude:search" content="A festive Christmas gift reveal page with three wrapped presents that unwrap into vouchers for a fitness class pack, a back massage and a foot massage. Tap each present to unwrap it; ornaments track progress and confetti celebrates the last one; moving the cursor swirls the snow and leaves sparkles. Dark evergreen night theme with falling snow, like a digital gift card or advent reveal.">
+<meta name="claude:search" content="A festive Christmas gift reveal page with three wrapped presents that unwrap into vouchers for a fitness class pack, a back massage and a foot massage. Tap each present to unwrap it, and tap a voucher to wrap it back up; ornaments track progress and confetti celebrates the last one; moving the cursor swirls the snow and leaves sparkles. Dark evergreen night theme with falling snow, like a digital gift card or advent reveal.">
 <meta name="theme-color" content="#0b1f1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,6 +83,9 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;ma
 .where{font-size:15px;color:#5b4536}
 .where b{color:#2a1a12}
 .note{background:#fbe9e9;border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-weight:600}
+.voucher{cursor:pointer}
+.rewrap{all:unset;cursor:pointer;display:block;margin:14px auto 0;padding:8px 12px;font-size:13px;color:#7a5a46;text-decoration:underline}
+.rewrap:focus-visible{outline:2px solid var(--red);border-radius:4px}
 .acts{display:grid;gap:10px;margin-top:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -169,6 +172,7 @@ const GIFTS=[
           ${g.passUrl?`<a class="btn wallet" href="${esc(g.passUrl)}" target="_blank" rel="noopener noreferrer">${walletIcon} Add to Apple Wallet</a>`:''}
           <a class="btn visit" href="${esc(g.venueUrl)}" target="_blank" rel="noopener noreferrer">Visit ${esc(g.venue)}</a>
         </div>
+        <button class="rewrap" type="button">Tap the card to wrap it back up</button>
       </div>
     </article>`).join('');
 
@@ -205,16 +209,21 @@ const GIFTS=[
     opened.add(id);show(document.querySelector(`.gift[data-id="${id}"]`),true);
     save();render(true);
   };
+  const wrapUp=a=>{
+    opened.delete(a.dataset.id);a.classList.remove('opening');
+    const b=a.querySelector('.wrap');b.hidden=false;b.setAttribute('aria-expanded','false');
+    a.querySelector('.voucher').hidden=true;return b;
+  };
   document.getElementById('gifts').addEventListener('click',e=>{
-    const b=e.target.closest('.wrap');if(b)open(b.closest('.gift').dataset.id);
+    const b=e.target.closest('.wrap');if(b)return open(b.closest('.gift').dataset.id);
+    // Clicking an opened voucher wraps it back up (but not its links, or while selecting text)
+    const v=e.target.closest('.voucher');
+    if(!v||e.target.closest('a')||String(getSelection())) return;
+    wrapUp(v.closest('.gift')).focus({preventScroll:true});save();render(false);
   });
   resetBtn.addEventListener('click',()=>{
-    timers.splice(0).forEach(clearTimeout);opened.clear();
-    document.querySelectorAll('.gift').forEach(a=>{
-      a.classList.remove('opening');
-      const b=a.querySelector('.wrap');b.hidden=false;b.setAttribute('aria-expanded','false');
-      a.querySelector('.voucher').hidden=true;
-    });
+    timers.splice(0).forEach(clearTimeout);
+    document.querySelectorAll('.gift').forEach(wrapUp);
     save();render(false);scrollTo({top:0,behavior:calm()?'auto':'smooth'});
   });
 
