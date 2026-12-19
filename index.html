@@ -29,7 +29,7 @@ body{
 }
 html.wait main{opacity:0}
 main{transition:opacity .4s ease}
-#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#snow{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;pointer-events:none;z-index:0}
 main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 18px 40px}
 header{text-align:center;padding:8px 0 20px}
 h1{font:400 clamp(48px,13vw,68px)/1.1 "Great Vibes",Georgia,serif;margin:0;color:var(--snow);text-shadow:0 2px 0 var(--red2),0 0 24px rgba(242,193,78,.35)}
@@ -272,7 +272,7 @@ const GIFTS=[
   const cv=document.getElementById('snow'),cx=cv.getContext('2d');
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   let W=0,H=0,flakes=[],sparks=[],ptr=null,running=false;
-  const size=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+  const size=()=>{const d=devicePixelRatio||1;W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
   // r is the flake's depth (0.6-3): it sets fall speed, and how big and bright it is.
   // Nearer flakes (most with r > 1.4) are six-armed crystals; distant ones stay soft dots.
   const make=()=>{flakes=Array.from({length:Math.round(W*H/9000)},()=>{const r=Math.random()*2.4+.6;
@@ -337,12 +337,13 @@ const GIFTS=[
     const n=Math.min(3,1+Math.hypot(vx,vy)/12|0);
     for(let i=0;i<n&&sparks.length<160;i++)sparks.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2-.4,r:Math.random()*4+3,life:1,c:cols[Math.random()*cols.length|0]});
   };
-  addEventListener('pointermove',e=>move(e.clientX,e.clientY),{passive:true});
-  addEventListener('touchmove',e=>{const t=e.touches[0];if(t)move(t.clientX,t.clientY)},{passive:true});
+  // Mouse only: on phones a finger drag is a scroll, and nudging flakes then looks glitchy
+  addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e.clientX,e.clientY)},{passive:true});
   addEventListener('pointerleave',()=>{ptr=null});
   document.addEventListener('mouseleave',()=>{ptr=null});
-  addEventListener('touchend',()=>{ptr=null},{passive:true});
-  addEventListener('resize',()=>{size();make();draw()});
+  // The canvas is sized to the large viewport (100lvh), so the iPhone address bar showing or
+  // hiding while scrolling doesn't change it. Only re-scatter the snow if the width changes (rotation).
+  addEventListener('resize',()=>{const w=W,h=H;size();if(Math.abs(W-w)>2)make();else if(H!==h)for(const f of flakes)f.y=Math.min(f.y,H);draw()});
   still.addEventListener?.('change',go);
   size();make();draw();go();
 }
