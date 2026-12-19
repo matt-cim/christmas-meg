@@ -300,7 +300,7 @@ const GIFTS=[
     cx.fill();
     const d=devicePixelRatio||1;
     for(const f of flakes)if(f.crystal){
-      const sz=f.r*3.6+2,c=Math.cos(f.a)*d,s=Math.sin(f.a)*d;cx.globalAlpha=.55+f.r*.15;
+      const sz=f.r*2.2+1.5,c=Math.cos(f.a)*d,s=Math.sin(f.a)*d;cx.globalAlpha=.55+f.r*.15;
       cx.setTransform(c,s,-s,c,f.x*d,f.y*d);cx.drawImage(sprites[f.v],-sz,-sz,sz*2,sz*2);
     }
     cx.setTransform(d,0,0,d,0,0);
